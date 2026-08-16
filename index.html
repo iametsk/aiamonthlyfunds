@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AIA ILP Fund Performance — Monthly Leaders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16181d;
+    --ink-soft:#3a3f4a;
+    --muted:#6b7280;
+    --paper:#faf9f6;
+    --surface:#ffffff;
+    --line:#e8e6e0;
+    --line-strong:#d6d3cc;
+    --aia:#c8102e;          /* AIA red, used sparingly */
+    --aia-deep:#8f0b20;
+    --pos:#0e7a5f;
+    --pos-bg:#e7f4ef;
+    --neg:#c0392b;
+    --neg-bg:#fbecea;
+    --gold:#b8860b;
+    --shadow:0 1px 2px rgba(20,24,29,.05), 0 8px 24px -12px rgba(20,24,29,.14);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    font-size:15px;line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 80px}
+
+  /* ---------- header ---------- */
+  header.masthead{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:18px}
+  .brandrow{display:flex;align-items:center;gap:12px}
+  .brandmark{width:34px;height:34px;border-radius:8px;background:var(--aia);color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px;letter-spacing:.02em;box-shadow:var(--shadow)}
+  .kicker{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--aia);margin:0 0 2px}
+  h1{font-size:clamp(22px,3.4vw,30px);line-height:1.08;margin:0;font-weight:700;letter-spacing:-.02em}
+  .asof{text-align:right}
+  .asof .lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  .asof .date{font-weight:600;font-size:16px}
+  .asof .src{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* ---------- sample banner ---------- */
+  .banner{margin:16px 0 4px;display:flex;gap:10px;align-items:flex-start;background:#fff8e6;border:1px solid #f0dca6;border-left:3px solid var(--gold);border-radius:10px;padding:11px 14px;font-size:13px;color:#5c4a12}
+  .banner b{color:#4a3c0e}
+  .banner .x{margin-left:auto;cursor:pointer;color:#9a7d1e;background:none;border:none;font-size:15px;line-height:1;padding:2px}
+
+  /* ---------- leaderboards ---------- */
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:26px}
+  @media(max-width:760px){.boards{grid-template-columns:1fr}}
+  .board{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 18px 8px;box-shadow:var(--shadow)}
+  .board h2{margin:0 0 2px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .board .sub{font-size:12px;color:var(--muted);margin:0 0 14px}
+  .board .sub .metric{color:var(--aia);font-weight:600}
+
+  .rank{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+  .rank:first-of-type{border-top:none}
+  .rank .pos{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;color:var(--muted);text-align:center}
+  .rank.first .pos{color:#fff;background:var(--aia);width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px}
+  .rank .name{font-weight:600;font-size:14px;line-height:1.25}
+  .rank .meta{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+  .tag{font-size:10.5px;letter-spacing:.02em;padding:1px 7px;border-radius:999px;background:#f1efe9;color:var(--ink-soft);border:1px solid var(--line)}
+  .rank .val{text-align:right}
+  .rank .pct{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:18px;line-height:1}
+  .rank .bar{height:4px;border-radius:2px;margin-top:6px;min-width:24px}
+  .pos-c{color:var(--pos)} .neg-c{color:var(--neg)}
+  .barpos{background:var(--pos)} .barneg{background:var(--neg)}
+
+  /* ---------- controls ---------- */
+  .tablecard{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-top:30px;overflow:hidden}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .controls .title{font-weight:700;font-size:15px;margin-right:auto}
+  .controls .count{font-size:12px;color:var(--muted);font-weight:400;margin-left:8px}
+  input[type=search],select{font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid var(--line-strong);border-radius:9px;padding:8px 11px}
+  input[type=search]{min-width:190px}
+  input[type=search]::placeholder{color:#9aa0aa}
+  select{cursor:pointer}
+  input:focus-visible,select:focus-visible,th button:focus-visible,.banner .x:focus-visible{outline:2px solid var(--aia);outline-offset:2px}
+
+  /* ---------- table ---------- */
+  .scroll{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:720px}
+  thead th{position:sticky;top:0;background:var(--surface);text-align:right;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:0;border-bottom:1px solid var(--line-strong);white-space:nowrap}
+  thead th:first-child,tbody td:first-child{text-align:left;padding-left:18px}
+  thead th:last-child,tbody td:last-child{padding-right:18px}
+  th button{font:inherit;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);font-weight:600;background:none;border:none;cursor:pointer;padding:12px 10px;width:100%;text-align:inherit;display:inline-flex;gap:5px;align-items:center;justify-content:flex-end}
+  thead th:first-child button{justify-content:flex-start}
+  th button:hover{color:var(--ink)}
+  th.sorted button{color:var(--aia)}
+  th .arrow{font-size:9px;opacity:.85}
+  tbody td{padding:11px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody tr:hover{background:#faf8f3}
+  tbody tr:last-child td{border-bottom:none}
+  .fname{font-weight:600;font-size:13.5px;text-align:left;white-space:normal;line-height:1.3;max-width:280px}
+  .fsub{font-size:11px;color:var(--muted);font-weight:400;margin-top:2px;display:flex;gap:6px;flex-wrap:wrap}
+  td.n{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:13.5px;font-weight:500}
+  .ann{color:var(--muted);font-size:10px}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:30px;font-size:11.5px;color:var(--muted);line-height:1.6}
+  footer .disc{border-top:1px solid var(--line);padding-top:16px}
+  footer a{color:var(--aia-deep)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin:14px 0 20px;font-size:12px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%}
+  .refreshBtn{margin-top:8px;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;font-weight:600;color:#fff;background:var(--aia);border:none;border-radius:9px;padding:8px 14px;cursor:pointer;box-shadow:var(--shadow);transition:background .15s}
+  .refreshBtn:hover{background:var(--aia-deep)}
+  .refreshBtn:disabled{opacity:.6;cursor:default}
+  .refreshBtn .ico{display:inline-block;font-size:15px;line-height:1}
+  .refreshBtn.spin .ico{animation:spin .7s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.refreshBtn.spin .ico{animation:none}}
+  #refreshedAt{margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div>
+      <div class="brandrow">
+        <div class="brandmark" aria-hidden="true">AIA</div>
+        <div>
+          <p class="kicker">ILP Fund Performance</p>
+          <h1>Monthly Fund Leaders</h1>
+        </div>
+      </div>
+    </div>
+    <div class="asof">
+      <div class="lbl">Data as of</div>
+      <div class="date num" id="asofDate">—</div>
+      <div class="src">Source: AIA Singapore / Morningstar</div>
+      <button id="refresh" class="refreshBtn" type="button">
+        <span class="ico" aria-hidden="true">↻</span><span class="txt">Refresh</span>
+      </button>
+      <div class="src" id="refreshedAt"></div>
+    </div>
+  </header>
+
+  <div class="banner" id="banner">
+    <span>⚠️</span>
+    <div><b>Sample figures shown.</b> The returns below are placeholders so you can see the layout. Replace them with the published numbers each month — everything (Top 3, sorting, filters) recalculates automatically. See the note at the bottom for how to wire this to the live AIA source.</div>
+    <button class="x" id="dismiss" aria-label="Dismiss notice">✕</button>
+  </div>
+
+  <section class="boards" aria-label="Top performing funds">
+    <div class="board">
+      <h2>Top 3 — Last month</h2>
+      <p class="sub">Ranked by <span class="metric">1-month return</span>, <span id="monthLabel">the previous calendar month</span></p>
+      <div id="boardMonth"></div>
+    </div>
+    <div class="board">
+      <h2>Top 3 — Past 1 year</h2>
+      <p class="sub">Ranked by <span class="metric">1-year return</span> to the data date</p>
+      <div id="boardYear"></div>
+    </div>
+  </section>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="dot" style="background:var(--pos)"></i> Positive return</span>
+    <span><i class="dot" style="background:var(--neg)"></i> Negative return</span>
+    <span><i class="dot" style="background:var(--aia)"></i> Rank 1</span>
+    <span>^ = annualised</span>
+  </div>
+
+  <div class="tablecard">
+    <div class="controls">
+      <span class="title">All funds<span class="count" id="rowCount"></span></span>
+      <input type="search" id="q" placeholder="Search funds…" aria-label="Search funds by name">
+      <select id="fClass" aria-label="Filter by asset class"><option value="">All asset classes</option></select>
+      <select id="fCcy" aria-label="Filter by currency"><option value="">All currencies</option></select>
+    </div>
+    <div class="scroll">
+      <table id="tbl">
+        <thead>
+          <tr id="headRow"></tr>
+        </thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <div class="disc">
+      <p><strong>How to keep this current.</strong> Each month, open this file and edit the <code>DATA</code> block near the top of the script — set <code>asOf</code> to the new date and paste the published returns. The Top 3 lists, table, sorting and filters all update from that one block. To point it at a hosted feed instead, set <code>DATA_URL</code> to a JSON file with the same shape and it will load that automatically on open.</p>
+      <p style="margin-top:12px">Past performance is not necessarily indicative of future performance. Returns are calculated on a bid-to-bid basis with income reinvested, in the fund's stated currency, and exclude policy fees and charges. Figures are indicative and subject to change. This dashboard is an unofficial view for convenience and is not issued by AIA. Always verify against the official page:
+      <a href="https://www.aia.com.sg/en/our-products/save-and-invest/aia-funds-information/fund-performance" target="_blank" rel="noopener">AIA ILP Fund Performance</a>. Fund data © Morningstar.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   DATA  —  edit this block each month
+   ------------------------------------------------------------
+   asOf   : the date the figures are published for (YYYY-MM-DD)
+   sample : true shows the yellow "sample" banner; set false for real data
+   funds  : one object per fund. Returns are PERCENT numbers.
+            m1  = 1-month return          y1 = 1-year return
+            ytd = year-to-date            y3 = 3-year (annualised)
+            y5  = 5-year (annualised)
+            cls = asset class   ccy = currency   src = source of fund
+   ------------------------------------------------------------
+   Optional: to load from a hosted JSON feed instead of the block
+   below, set DATA_URL to its address. The JSON must have the same
+   shape: { "asOf": "...", "sample": false, "funds": [ ... ] }.
+   ============================================================ */
+const DATA_URL = "aia-funds.json"; // written by the scraper; same-origin on GitHub Pages
+
+const DATA = {
+  asOf: "2026-07-31",
+  sample: true,
+  funds: [
+    { name:"AIA India Opportunities Fund",         cls:"Equity",  ccy:"SGD", src:"Cash/SRS", m1:6.2,  ytd:9.4,  y1:18.7, y3:11.2, y5:9.8 },
+    { name:"AIA Greater China Equity Fund",         cls:"Equity",  ccy:"SGD", src:"Cash/SRS", m1:5.1,  ytd:14.2, y1:22.9, y3:2.4,  y5:3.1 },
+    { name:"AIA Global Technology Fund",            cls:"Equity",  ccy:"USD", src:"Cash",     m1:4.8,  ytd:12.0, y1:26.4, y3:14.6, y5:15.2 },
+    { name:"AIA International Health Care Fund",     cls:"Equity",  ccy:"SGD", src:"Cash/SRS/CPF", m1:4.3, ytd:5.6, y1:11.3, y3:6.0, y5:7.4 },
+    { name:"AIA Regional Equity Fund",              cls:"Equity",  ccy:"SGD", src:"Cash/SRS/CPF", m1:3.9, ytd:7.1, y1:14.8, y3:4.2, y5:5.0 },
+    { name:"AIA Acorns of Asia Fund",               cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS/CPF", m1:3.2, ytd:6.0, y1:12.1, y3:3.6, y5:4.4 },
+    { name:"AIA Global Equity Fund",                cls:"Equity",  ccy:"SGD", src:"Cash/SRS", m1:3.0,  ytd:6.8,  y1:13.9, y3:9.1, y5:10.3 },
+    { name:"AIA Emerging Markets Balanced Fund",    cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS", m1:2.7, ytd:5.2, y1:10.4, y3:1.8, y5:2.6 },
+    { name:"AIA Elite Adventurous Fund",            cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS", m1:2.5, ytd:5.9, y1:11.7, y3:5.3, y5:6.1 },
+    { name:"AIA Growth Fund",                       cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS/CPF", m1:2.2, ytd:5.0, y1:10.9, y3:4.8, y5:5.7 },
+    { name:"AIA Global Balanced Fund",              cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS", m1:1.8, ytd:4.1, y1:8.6, y3:3.1, y5:4.0 },
+    { name:"AIA Elite Balanced Fund",               cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS", m1:1.6, ytd:3.8, y1:7.9, y3:2.9, y5:3.6 },
+    { name:"AIA Managed Fund",                      cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS/CPF", m1:1.4, ytd:3.3, y1:7.2, y3:3.4, y5:4.1 },
+    { name:"AIA Sustainable Multi-Thematic Fund",   cls:"Equity",  ccy:"SGD", src:"Cash/SRS", m1:1.1, ytd:2.4, y1:6.1, y3:-1.2, y5:null },
+    { name:"AIA Elite Conservative Fund",           cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS", m1:0.8, ytd:2.0, y1:4.9, y3:1.6, y5:2.2 },
+    { name:"AIA Global Dynamic Income Fund",        cls:"Mixed Assets", ccy:"SGD", src:"Cash/SRS", m1:0.6, ytd:2.7, y1:5.8, y3:2.1, y5:null },
+    { name:"AIA Regional Fixed Income Fund",        cls:"Fixed Income", ccy:"SGD", src:"Cash/SRS/CPF", m1:0.4, ytd:2.1, y1:4.3, y3:0.7, y5:1.4 },
+    { name:"AIA Global Bond Fund",                  cls:"Fixed Income", ccy:"SGD", src:"Cash/SRS", m1:-0.3, ytd:1.2, y1:2.6, y3:-1.8, y5:-0.4 }
+  ]
+};
+
+/* ---------- helpers ---------- */
+const fmtPct = v => (v===null||v===undefined||Number.isNaN(v)) ? "–" : (v>0?"+":"") + v.toFixed(1) + "%";
+const cls = v => (v===null||v===undefined) ? "" : (v>=0 ? "pos-c" : "neg-c");
+const monthName = iso => {
+  const d = new Date(iso+"T00:00:00");
+  return isNaN(d) ? "" : d.toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+};
+const prettyDate = iso => {
+  const d = new Date(iso+"T00:00:00");
+  return isNaN(d) ? iso : d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+};
+
+let STATE = { funds:[], sortKey:"m1", sortDir:-1, q:"", fClass:"", fCcy:"" };
+
+const COLS = [
+  { key:"name", label:"Fund", num:false },
+  { key:"m1",   label:"1 Mth", num:true },
+  { key:"ytd",  label:"YTD",   num:true },
+  { key:"y1",   label:"1 Yr",  num:true },
+  { key:"y3",   label:"3 Yr^", num:true },
+  { key:"y5",   label:"5 Yr^", num:true }
+];
+
+/* ---------- render leaderboards ---------- */
+function topN(key, n=3){
+  return STATE.funds
+    .filter(f => f[key]!==null && f[key]!==undefined && !Number.isNaN(f[key]))
+    .sort((a,b) => b[key]-a[key])
+    .slice(0,n);
+}
+function boardRow(f, i, key){
+  const max = Math.max(1, ...STATE.funds.map(x=>Math.abs(x[key]||0)));
+  const w = Math.max(8, Math.round(Math.abs(f[key])/max*100));
+  const pos = f[key]>=0;
+  return `<div class="rank ${i===0?'first':''}">
+      <div class="pos">${i+1}</div>
+      <div>
+        <div class="name">${f.name}</div>
+        <div class="meta"><span class="tag">${f.cls}</span><span class="tag">${f.ccy}</span></div>
+      </div>
+      <div class="val">
+        <div class="pct ${pos?'pos-c':'neg-c'}">${fmtPct(f[key])}</div>
+        <div class="bar ${pos?'barpos':'barneg'}" style="width:${w}%"></div>
+      </div>
+    </div>`;
+}
+function renderBoards(){
+  const m = topN("m1"), y = topN("y1");
+  document.getElementById("boardMonth").innerHTML = m.length ? m.map((f,i)=>boardRow(f,i,"m1")).join("") : emptyMini();
+  document.getElementById("boardYear").innerHTML  = y.length ? y.map((f,i)=>boardRow(f,i,"y1")).join("") : emptyMini();
+}
+const emptyMini = () => `<p class="sub">No data available yet.</p>`;
+
+/* ---------- render table ---------- */
+function renderHead(){
+  document.getElementById("headRow").innerHTML = COLS.map(c=>{
+    const sorted = STATE.sortKey===c.key;
+    const arrow = sorted ? (STATE.sortDir<0?"▼":"▲") : "";
+    return `<th class="${sorted?'sorted':''}"><button data-key="${c.key}">${c.label}<span class="arrow">${arrow}</span></button></th>`;
+  }).join("");
+  document.querySelectorAll("#headRow button").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const k=b.dataset.key;
+      if(STATE.sortKey===k){ STATE.sortDir*=-1; }
+      else { STATE.sortKey=k; STATE.sortDir = (k==="name")?1:-1; }
+      renderTable();
+    });
+  });
+}
+function currentRows(){
+  let rows = STATE.funds.slice();
+  if(STATE.q){ const q=STATE.q.toLowerCase(); rows=rows.filter(f=>f.name.toLowerCase().includes(q)); }
+  if(STATE.fClass){ rows=rows.filter(f=>f.cls===STATE.fClass); }
+  if(STATE.fCcy){ rows=rows.filter(f=>f.ccy===STATE.fCcy); }
+  const k=STATE.sortKey, dir=STATE.sortDir;
+  rows.sort((a,b)=>{
+    let av=a[k], bv=b[k];
+    if(k==="name") return av.localeCompare(bv)*dir;
+    if(av===null||av===undefined) return 1;
+    if(bv===null||bv===undefined) return -1;
+    return (av-bv)*dir;
+  });
+  return rows;
+}
+function renderTable(){
+  renderHead();
+  const rows = currentRows();
+  const body = document.getElementById("body");
+  document.getElementById("rowCount").textContent = " · " + rows.length + " of " + STATE.funds.length;
+  if(!rows.length){ body.innerHTML = `<tr><td colspan="${COLS.length}" class="empty">No funds match your filters.</td></tr>`; return; }
+  body.innerHTML = rows.map(f=>`
+    <tr>
+      <td>
+        <div class="fname">${f.name}</div>
+        <div class="fsub"><span>${f.cls}</span><span>·</span><span>${f.ccy}</span><span>·</span><span>${f.src}</span></div>
+      </td>
+      <td class="n ${cls(f.m1)}">${fmtPct(f.m1)}</td>
+      <td class="n ${cls(f.ytd)}">${fmtPct(f.ytd)}</td>
+      <td class="n ${cls(f.y1)}">${fmtPct(f.y1)}</td>
+      <td class="n ${cls(f.y3)}">${fmtPct(f.y3)}</td>
+      <td class="n ${cls(f.y5)}">${fmtPct(f.y5)}</td>
+    </tr>`).join("");
+}
+
+/* ---------- filters ---------- */
+function buildFilters(){
+  const fill=(sel,label,values,keep)=>{
+    sel.innerHTML = `<option value="">${label}</option>` +
+      values.map(v=>`<option value="${v}">${v}</option>`).join("");
+    sel.value = values.includes(keep) ? keep : "";
+  };
+  const classes=[...new Set(STATE.funds.map(f=>f.cls).filter(Boolean))].sort();
+  const ccys=[...new Set(STATE.funds.map(f=>f.ccy).filter(Boolean))].sort();
+  fill(document.getElementById("fClass"),"All asset classes",classes,STATE.fClass);
+  fill(document.getElementById("fCcy"),"All currencies",ccys,STATE.fCcy);
+  STATE.fClass = document.getElementById("fClass").value;
+  STATE.fCcy = document.getElementById("fCcy").value;
+}
+function wireControls(){
+  document.getElementById("q").addEventListener("input",e=>{STATE.q=e.target.value;renderTable();});
+  document.getElementById("fClass").addEventListener("change",e=>{STATE.fClass=e.target.value;renderTable();});
+  document.getElementById("fCcy").addEventListener("change",e=>{STATE.fCcy=e.target.value;renderTable();});
+  document.getElementById("dismiss")?.addEventListener("click",()=>document.getElementById("banner")?.remove());
+  document.getElementById("refresh")?.addEventListener("click",loadData);
+}
+
+/* ---------- boot ---------- */
+function apply(data){
+  STATE.funds = (data.funds||[]).map(f=>({...f}));
+  document.getElementById("asofDate").textContent = prettyDate(data.asOf);
+  // previous month = the calendar month the data date falls in
+  document.getElementById("monthLabel").textContent = monthName(data.asOf) || "the latest month";
+  if(!data.sample){ document.getElementById("banner")?.remove(); }
+  buildFilters();
+  renderBoards();
+  renderTable();
+}
+
+function stamp(msg){
+  const el=document.getElementById("refreshedAt");
+  if(el) el.textContent = msg;
+}
+
+let loading=false;
+async function loadData(){
+  if(loading) return;
+  loading=true;
+  const btn=document.getElementById("refresh");
+  btn?.classList.add("spin"); if(btn) btn.disabled=true;
+  stamp("Checking for the latest figures…");
+  try{
+    if(DATA_URL){
+      const r = await fetch(DATA_URL + (DATA_URL.includes("?")?"&":"?") + "t=" + Date.now(), {cache:"no-store"});
+      if(r.ok){
+        apply(await r.json());
+        stamp("Last checked " + new Date().toLocaleString("en-GB",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"short"}));
+        return;
+      }
+      throw new Error("HTTP "+r.status);
+    }
+    apply(DATA);
+    stamp("Showing built-in sample data.");
+  }catch(e){
+    // First-run or offline: fall back to whatever's embedded, don't blank the page.
+    if(!STATE.funds.length) apply(DATA);
+    stamp("Couldn't load the saved file yet — showing the last available data.");
+  }finally{
+    btn?.classList.remove("spin"); if(btn) btn.disabled=false;
+    loading=false;
+  }
+}
+
+wireControls();
+loadData();
+</script>
+</body>
+</html>
